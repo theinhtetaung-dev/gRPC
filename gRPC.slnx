@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/Simple-CRUD/">
+    <Project Path="gRPC.Client.StudentCRUD/gRPC.Client.StudentCRUD.csproj" />
+    <Project Path="gRPC.Server.StuentCRUD/gRPC.Server.StuentCRUD.csproj" />
+    <Project Path="gRPC.StudentData/gRPC.StudentData.csproj" />
+  </Folder>
+</Solution>

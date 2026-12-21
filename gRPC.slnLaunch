@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "gRPC + Console",
+    "Projects": [
+      {
+        "Path": "gRPC.Client.StudentCRUD\\gRPC.Client.StudentCRUD.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "gRPC.Server.StuentCRUD\\gRPC.Server.StuentCRUD.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]
