@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+option csharp_namespace = "gRPC.Server.ServerStreaming";
+
+package notifications;
+
+// Client asks to receive notifications for one user.
+service NotificationService {
+  // Server sends notifications one by one until the stream is complete.
+  rpc Subscribe (SubscribeRequest) returns (stream NotificationMessage);
+}
+
+message SubscribeRequest {
+  string user_name = 1;
+}
+
+message NotificationMessage {
+  string title = 1;
+  string message = 2;
+}

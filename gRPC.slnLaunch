@@ -11,5 +11,18 @@
         "Action": "Start"
       }
     ]
+  },
+  {
+    "Name": "gRPC + Console (SS)",
+    "Projects": [
+      {
+        "Path": "gRPC.Server.ServerStreaming\\gRPC.Server.ServerStreaming.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "gRPC.Client.ServerStreaming\\gRPC.Client.ServerStreaming.csproj",
+        "Action": "Start"
+      }
+    ]
   }
 ]
