@@ -32,23 +32,88 @@ namespace gRPC.Client.StudentCRUD
 
                 if (choice == "1")
                 {
-                    await CreateStudentAsync(client);
+                    Console.WriteLine("--- Create Student ---");
+                    string name = ReadNonEmptyText("Enter Student Name: ");
+                    int age = ReadPositiveInt("Enter Student Age: ");
+                    string email = ReadNonEmptyText("Enter Student Email: ");
+                    CreateStudentRequest request = new CreateStudentRequest { Name = name, Age = age, Email = email };
+
+                    try
+                    {
+                        StudentResponse response = await client.CreateStudentAsync(request);
+                        if (response.Success)
+                        {
+                            Console.WriteLine("Student created successfully:");
+                            PrintStudent(response.Student);
+                        }
+                        else Console.WriteLine("Failed to create student: " + response.ErrorMessage);
+                    }
+                    catch (RpcException ex) { PrintGrpcError(ex); }
                 }
                 else if (choice == "2")
                 {
-                    await GetAllStudentsAsync(client);
+                    Console.WriteLine("--- All Students ---");
+                    try
+                    {
+                        GetStudentsResponse response = await client.GetStudentsAsync(new GetStudentsRequest());
+                        if (!response.Success) Console.WriteLine("Failed to get students: " + response.ErrorMessage);
+                        else if (response.Students.Count == 0) Console.WriteLine("No students found.");
+                        else
+                        {
+                            foreach (StudentModel student in response.Students) PrintStudent(student);
+                        }
+                    }
+                    catch (RpcException ex) { PrintGrpcError(ex); }
                 }
                 else if (choice == "3")
                 {
-                    await GetStudentByIdAsync(client);
+                    Console.WriteLine("--- Get Student By ID ---");
+                    int id = ReadPositiveInt("Enter Student ID: ");
+                    GetStudentRequest request = new GetStudentRequest { Id = id };
+                    try
+                    {
+                        StudentResponse response = await client.GetStudentAsync(request);
+                        if (response.Success)
+                        {
+                            Console.WriteLine("Student found:");
+                            PrintStudent(response.Student);
+                        }
+                        else Console.WriteLine("Not Found: " + response.ErrorMessage);
+                    }
+                    catch (RpcException ex) { PrintGrpcError(ex); }
                 }
                 else if (choice == "4")
                 {
-                    await UpdateStudentAsync(client);
+                    Console.WriteLine("--- Update Student ---");
+                    int id = ReadPositiveInt("Enter Student ID to update: ");
+                    string name = ReadNonEmptyText("Enter New Student Name: ");
+                    int age = ReadPositiveInt("Enter New Student Age: ");
+                    string email = ReadNonEmptyText("Enter New Student Email: ");
+                    UpdateStudentRequest request = new UpdateStudentRequest { Id = id, Name = name, Age = age, Email = email };
+                    try
+                    {
+                        StudentResponse response = await client.UpdateStudentAsync(request);
+                        if (response.Success)
+                        {
+                            Console.WriteLine("Student updated successfully:");
+                            PrintStudent(response.Student);
+                        }
+                        else Console.WriteLine("Failed to update student: " + response.ErrorMessage);
+                    }
+                    catch (RpcException ex) { PrintGrpcError(ex); }
                 }
                 else if (choice == "5")
                 {
-                    await DeleteStudentAsync(client);
+                    Console.WriteLine("--- Delete Student ---");
+                    int id = ReadPositiveInt("Enter Student ID to delete: ");
+                    DeleteStudentRequest request = new DeleteStudentRequest { Id = id };
+                    try
+                    {
+                        DeleteStudentResponse response = await client.DeleteStudentAsync(request);
+                        if (response.Success) Console.WriteLine(response.Message);
+                        else Console.WriteLine("Failed to delete student: " + response.Message);
+                    }
+                    catch (RpcException ex) { PrintGrpcError(ex); }
                 }
                 else if (choice == "6")
                 {
@@ -73,165 +138,6 @@ namespace gRPC.Client.StudentCRUD
             Console.WriteLine("4. Update Student");
             Console.WriteLine("5. Delete Student");
             Console.WriteLine("6. Exit");
-        }
-
-        private static async Task CreateStudentAsync(StudentCrud.StudentCrudClient client)
-        {
-            Console.WriteLine("--- Create Student ---");
-
-            string name = ReadNonEmptyText("Enter Student Name: ");
-            int age = ReadPositiveInt("Enter Student Age: ");
-            string email = ReadNonEmptyText("Enter Student Email: ");
-
-            CreateStudentRequest request = new CreateStudentRequest
-            {
-                Name = name,
-                Age = age,
-                Email = email
-            };
-
-            try
-            {
-                StudentResponse response = await client.CreateStudentAsync(request);
-                if (response.Success)
-                {
-                    Console.WriteLine("Student created successfully:");
-                    PrintStudent(response.Student);
-                }
-                else
-                {
-                    Console.WriteLine("Failed to create student: " + response.ErrorMessage);
-                }
-            }
-            catch (RpcException ex)
-            {
-                PrintGrpcError(ex);
-            }
-        }
-
-        private static async Task GetAllStudentsAsync(StudentCrud.StudentCrudClient client)
-        {
-            Console.WriteLine("--- All Students ---");
-
-            try
-            {
-                GetStudentsResponse response = await client.GetStudentsAsync(new GetStudentsRequest());
-                if (!response.Success)
-                {
-                    Console.WriteLine("Failed to get students: " + response.ErrorMessage);
-                    return;
-                }
-
-                if (response.Students.Count == 0)
-                {
-                    Console.WriteLine("No students found.");
-                    return;
-                }
-
-                foreach (StudentModel student in response.Students)
-                {
-                    PrintStudent(student);
-                }
-            }
-            catch (RpcException ex)
-            {
-                PrintGrpcError(ex);
-            }
-        }
-
-        private static async Task GetStudentByIdAsync(StudentCrud.StudentCrudClient client)
-        {
-            Console.WriteLine("--- Get Student By ID ---");
-
-            int id = ReadPositiveInt("Enter Student ID: ");
-
-            GetStudentRequest request = new GetStudentRequest
-            {
-                Id = id
-            };
-
-            try
-            {
-                StudentResponse response = await client.GetStudentAsync(request);
-                if (response.Success)
-                {
-                    Console.WriteLine("Student found:");
-                    PrintStudent(response.Student);
-                }
-                else
-                {
-                    Console.WriteLine("Not Found: " + response.ErrorMessage);
-                }
-            }
-            catch (RpcException ex)
-            {
-                PrintGrpcError(ex);
-            }
-        }
-
-        private static async Task UpdateStudentAsync(StudentCrud.StudentCrudClient client)
-        {
-            Console.WriteLine("--- Update Student ---");
-
-            int id = ReadPositiveInt("Enter Student ID to update: ");
-            string name = ReadNonEmptyText("Enter New Student Name: ");
-            int age = ReadPositiveInt("Enter New Student Age: ");
-            string email = ReadNonEmptyText("Enter New Student Email: ");
-
-            UpdateStudentRequest request = new UpdateStudentRequest
-            {
-                Id = id,
-                Name = name,
-                Age = age,
-                Email = email
-            };
-
-            try
-            {
-                StudentResponse response = await client.UpdateStudentAsync(request);
-                if (response.Success)
-                {
-                    Console.WriteLine("Student updated successfully:");
-                    PrintStudent(response.Student);
-                }
-                else
-                {
-                    Console.WriteLine("Failed to update student: " + response.ErrorMessage);
-                }
-            }
-            catch (RpcException ex)
-            {
-                PrintGrpcError(ex);
-            }
-        }
-
-        private static async Task DeleteStudentAsync(StudentCrud.StudentCrudClient client)
-        {
-            Console.WriteLine("--- Delete Student ---");
-
-            int id = ReadPositiveInt("Enter Student ID to delete: ");
-
-            DeleteStudentRequest request = new DeleteStudentRequest
-            {
-                Id = id
-            };
-
-            try
-            {
-                DeleteStudentResponse response = await client.DeleteStudentAsync(request);
-                if (response.Success)
-                {
-                    Console.WriteLine(response.Message);
-                }
-                else
-                {
-                    Console.WriteLine("Failed to delete student: " + response.Message);
-                }
-            }
-            catch (RpcException ex)
-            {
-                PrintGrpcError(ex);
-            }
         }
 
         private static string ReadNonEmptyText(string prompt)
