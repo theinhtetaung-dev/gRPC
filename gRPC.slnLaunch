@@ -24,5 +24,22 @@
         "Action": "Start"
       }
     ]
+  },
+  {
+    "Name": "gRPC + Console (RealTime)",
+    "Projects": [
+      {
+        "Path": "gRPC.Server.RealTime\\gRPC.Server.RealTime.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "gRPC.Client1.RealTime\\gRPC.Client1.RealTime.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "gRPC.Client2.RealTime\\gRPC.Client2.RealTime.csproj",
+        "Action": "Start"
+      }
+    ]
   }
 ]

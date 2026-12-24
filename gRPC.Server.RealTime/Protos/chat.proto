@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+option csharp_namespace = "gRPC.Server.RealTime";
+
+package chat;
+
+// Bidirectional streaming service for real-time chat.
+service ChatService {
+  rpc Chat (stream ChatMessage) returns (stream ChatMessage);
+}
+
+message ChatMessage {
+  string user = 1;
+  string text = 2;
+  string timestamp = 3;
+}

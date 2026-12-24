@@ -1,5 +1,9 @@
 <Solution>
-  <Folder Name="/RealTime/" />
+  <Folder Name="/RealTime/">
+    <Project Path="gRPC.Client1.RealTime/gRPC.Client1.RealTime.csproj" Id="fa2267ce-ccbf-49d3-aa0b-a3dc2f37851e" />
+    <Project Path="gRPC.Client2.RealTime/gRPC.Client2.RealTime.csproj" Id="6ae11f62-6a7c-4bc8-8ef5-54742328b6d0" />
+    <Project Path="gRPC.Server.RealTime/gRPC.Server.RealTime.csproj" Id="56fdd2fc-c4bc-41f2-aae3-a9281901008c" />
+  </Folder>
   <Folder Name="/Server Streaming/">
     <Project Path="gRPC.Client.ServerStreaming/gRPC.Client.ServerStreaming.csproj" Id="ff36d9a3-b09d-4645-a55b-347b54bfc4c1" />
     <Project Path="gRPC.Server.ServerStreaming/gRPC.Server.ServerStreaming.csproj" Id="70c83e44-b585-4657-8c44-dd52a5ed9c2c" />
