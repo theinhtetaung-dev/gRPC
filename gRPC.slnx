@@ -1,4 +1,5 @@
 <Solution>
+  <Folder Name="/RealTime/" />
   <Folder Name="/Server Streaming/">
     <Project Path="gRPC.Client.ServerStreaming/gRPC.Client.ServerStreaming.csproj" Id="ff36d9a3-b09d-4645-a55b-347b54bfc4c1" />
     <Project Path="gRPC.Server.ServerStreaming/gRPC.Server.ServerStreaming.csproj" Id="70c83e44-b585-4657-8c44-dd52a5ed9c2c" />
