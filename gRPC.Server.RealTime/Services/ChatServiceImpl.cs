@@ -1,115 +1,110 @@
-using System.Threading.Channels;
 using Grpc.Core;
 
 namespace gRPC.Server.RealTime.Services;
 
-public class ChatServiceImpl(
-    ChatRoom chatRoom,
-    ILogger<ChatServiceImpl> logger) : ChatService.ChatServiceBase
+public class ChatServiceImpl : ChatService.ChatServiceBase
 {
+    private static readonly List<IServerStreamWriter<ChatMessage>> Clients = [];
+    private static readonly SemaphoreSlim Lock = new(1, 1);
+
     public override async Task Chat(
         IAsyncStreamReader<ChatMessage> requestStream,
         IServerStreamWriter<ChatMessage> responseStream,
         ServerCallContext context)
     {
-        (Guid clientId, ChannelReader<ChatMessage> reader) = chatRoom.Join();
-        string? clientName = null;
-
-        Task writerTask = WriteMessagesAsync(
-            reader,
-            responseStream,
-            context.CancellationToken);
+        await AddClientAsync(responseStream);
+        string? userName = null;
 
         try
         {
-            await foreach (ChatMessage incoming in requestStream.ReadAllAsync(
-                context.CancellationToken))
+            while (await requestStream.MoveNext(context.CancellationToken))
             {
-                string user = incoming.User.Trim();
-                string text = incoming.Text.Trim();
-
-                if (string.IsNullOrEmpty(user))
+                ChatMessage message = requestStream.Current;
+                if (string.IsNullOrWhiteSpace(message.User))
                 {
                     continue;
                 }
 
-                if (clientName is null)
+                if (userName is null)
                 {
-                    clientName = user;
-                    logger.LogInformation("{User} joined the chat.", clientName);
-                    chatRoom.Broadcast(CreateSystemMessage($"{clientName} joined the chat."));
+                    userName = message.User.Trim();
+                    await BroadcastAsync("System", $"{userName} joined the chat.");
                 }
 
-                if (!string.IsNullOrEmpty(text))
+                if (!string.IsNullOrWhiteSpace(message.Text))
                 {
-                    chatRoom.Broadcast(new ChatMessage
-                    {
-                        User = clientName,
-                        Text = text,
-                        Timestamp = FormatNow()
-                    });
+                    await BroadcastAsync(userName, message.Text.Trim());
                 }
             }
         }
-        catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)
+        catch (Exception)
         {
             // Client disconnected.
-        }
-        catch (IOException)
-        {
-            // Stream closed abruptly by the client.
         }
         finally
         {
-            chatRoom.Leave(clientId);
-            await writerTask;
+            await RemoveClientAsync(responseStream);
 
-            if (!string.IsNullOrEmpty(clientName))
+            if (userName is not null)
             {
-                logger.LogInformation("{User} left the chat.", clientName);
-                chatRoom.Broadcast(CreateSystemMessage($"{clientName} left the chat."));
+                await BroadcastAsync("System", $"{userName} left the chat.");
             }
         }
     }
 
-    private static async Task WriteMessagesAsync(
-        ChannelReader<ChatMessage> reader,
-        IServerStreamWriter<ChatMessage> responseStream,
-        CancellationToken cancellationToken)
+    private static async Task AddClientAsync(IServerStreamWriter<ChatMessage> client)
     {
+        await Lock.WaitAsync();
         try
         {
-            await foreach (ChatMessage message in reader.ReadAllAsync(cancellationToken))
+            Clients.Add(client);
+        }
+        finally
+        {
+            Lock.Release();
+        }
+    }
+
+    private static async Task RemoveClientAsync(IServerStreamWriter<ChatMessage> client)
+    {
+        await Lock.WaitAsync();
+        try
+        {
+            Clients.Remove(client);
+        }
+        finally
+        {
+            Lock.Release();
+        }
+    }
+
+    private static async Task BroadcastAsync(string user, string text)
+    {
+        ChatMessage message = new()
+        {
+            User = user,
+            Text = text,
+            Timestamp = DateTime.Now.ToString("HH:mm:ss")
+        };
+
+        await Lock.WaitAsync();
+        try
+        {
+            foreach (IServerStreamWriter<ChatMessage> client in Clients)
             {
-                await responseStream.WriteAsync(message, cancellationToken);
+                try
+                {
+                    await client.WriteAsync(message);
+                }
+                catch
+                {
+                    // Ignore disconnected client while broadcasting.
+                }
             }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        finally
         {
-            // Client disconnected.
+            Lock.Release();
         }
-        catch (InvalidOperationException)
-        {
-            // Response stream is already completed.
-        }
-        catch (IOException)
-        {
-            // Transport closed before write completed.
-        }
-    }
-
-    private static ChatMessage CreateSystemMessage(string text)
-    {
-        return new ChatMessage
-        {
-            User = "System",
-            Text = text,
-            Timestamp = FormatNow()
-        };
-    }
-
-    private static string FormatNow()
-    {
-        return DateTime.Now.ToString("HH:mm:ss");
     }
 }
