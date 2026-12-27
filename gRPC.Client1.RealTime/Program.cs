@@ -1,50 +1,62 @@
-﻿using Grpc.Net.Client;
+﻿using Grpc.Core;
+using Grpc.Net.Client;
+using gRPC.Client1.RealTime.Services;
 using gRPC.Server.RealTime;
 
 string serverAddress = args.Length > 0 ? args[0] : "http://localhost:5208";
-
-Console.Write("Enter your name: ");
-string userName = Console.ReadLine() ?? "User";
-if (string.IsNullOrWhiteSpace(userName))
-{
-    userName = "User";
-}
+string userName = ReadUserName();
 
 using var channel = GrpcChannel.ForAddress(serverAddress);
-var client = new ChatService.ChatServiceClient(channel);
+var client = new ChatGrpcClient(new ChatService.ChatServiceClient(channel));
 
 Console.WriteLine($"Connecting to {serverAddress} as '{userName}'...");
 Console.WriteLine("Type a message and press Enter. Type /exit to quit.\n");
 
 try
 {
-    using var call = client.Chat();
+    using var session = client.StartChat();
+    await session.SendAsync(userName, string.Empty);
 
-    // Register user right away so others see the join message.
-    await call.RequestStream.WriteAsync(new ChatMessage
+    Task receiveTask = ReceiveMessagesAsync(session);
+    await SendUserMessagesAsync(session, userName);
+
+    await session.CompleteAsync();
+    await receiveTask;
+}
+catch (RpcException ex)
+{
+    Console.WriteLine($"Could not chat with server at {serverAddress}: {ex.Status.Detail}");
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"Could not chat with server at {serverAddress}: {ex.Message}");
+}
+
+Console.WriteLine("Disconnected from chat.");
+
+static string ReadUserName()
+{
+    Console.Write("Enter your name: ");
+    string? input = Console.ReadLine();
+    return string.IsNullOrWhiteSpace(input) ? "User" : input.Trim();
+}
+
+static async Task ReceiveMessagesAsync(ChatGrpcClient.ChatSession session)
+{
+    try
     {
-        User = userName,
-        Text = string.Empty
-    });
-
-    // Listen for incoming messages in the background.
-    Task receiveTask = Task.Run(async () =>
+        await foreach (ChatEntry msg in session.ReadAllAsync())
+        {
+            Console.WriteLine($"[{msg.Timestamp}] {msg.User}: {msg.Text}");
+        }
+    }
+    catch
     {
-        try
-        {
-            while (await call.ResponseStream.MoveNext(CancellationToken.None))
-            {
-                ChatMessage msg = call.ResponseStream.Current;
-                Console.WriteLine($"[{msg.Timestamp}] {msg.User}: {msg.Text}");
-            }
-        }
-        catch
-        {
-            // Stream closed.
-        }
-    });
+    }
+}
 
-    // Send messages until the user types /exit.
+static async Task SendUserMessagesAsync(ChatGrpcClient.ChatSession session, string userName)
+{
     while (true)
     {
         string? text = Console.ReadLine();
@@ -55,20 +67,7 @@ try
 
         if (!string.IsNullOrWhiteSpace(text))
         {
-            await call.RequestStream.WriteAsync(new ChatMessage
-            {
-                User = userName,
-                Text = text.Trim()
-            });
+            await session.SendAsync(userName, text.Trim());
         }
     }
-
-    await call.RequestStream.CompleteAsync();
-    await receiveTask;
 }
-catch (Exception ex)
-{
-    Console.WriteLine($"Could not chat with server at {serverAddress}: {ex.Message}");
-}
-
-Console.WriteLine("Disconnected from chat.");

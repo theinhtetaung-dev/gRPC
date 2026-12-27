@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <Compile Include="..\gRPC.Client1.RealTime\Program.cs" Link="Program.cs" />
+    <Compile Include="..\gRPC.Client1.RealTime\Services\ChatGrpcClient.cs" Link="Services\ChatGrpcClient.cs" />
   </ItemGroup>
 
   <ItemGroup>

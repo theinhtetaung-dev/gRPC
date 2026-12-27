@@ -4,9 +4,7 @@ option csharp_namespace = "gRPC.Server.ServerStreaming";
 
 package notifications;
 
-// Client asks to receive notifications for one user.
 service NotificationService {
-  // Server sends notifications one by one until the stream is complete.
   rpc Subscribe (SubscribeRequest) returns (stream NotificationMessage);
 }
 

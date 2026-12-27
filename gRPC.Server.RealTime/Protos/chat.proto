@@ -4,7 +4,6 @@ option csharp_namespace = "gRPC.Server.RealTime";
 
 package chat;
 
-// Bidirectional streaming service for real-time chat.
 service ChatService {
   rpc Chat (stream ChatMessage) returns (stream ChatMessage);
 }

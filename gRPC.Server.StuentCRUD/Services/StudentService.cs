@@ -8,7 +8,6 @@ namespace gRPC.Server.StuentCRUD.Services
         private static readonly List<Student> _students = new();
         private static int _nextId = 1;
 
-        // CREATE
         public override Task<StudentResponse> CreateStudent(
             CreateStudentRequest request,
             ServerCallContext context)
@@ -40,7 +39,6 @@ namespace gRPC.Server.StuentCRUD.Services
             return Task.FromResult(response);
         }
 
-        // READ ALL
         public override Task<GetStudentsResponse> GetStudents(
             GetStudentsRequest request,
             ServerCallContext context)
@@ -58,7 +56,6 @@ namespace gRPC.Server.StuentCRUD.Services
             return Task.FromResult(response);
         }
 
-        // READ BY ID
         public override Task<StudentResponse> GetStudent(
             GetStudentRequest request,
             ServerCallContext context)
@@ -86,7 +83,6 @@ namespace gRPC.Server.StuentCRUD.Services
             return Task.FromResult(response);
         }
 
-        // UPDATE
         public override Task<StudentResponse> UpdateStudent(
             UpdateStudentRequest request,
             ServerCallContext context)
@@ -126,7 +122,6 @@ namespace gRPC.Server.StuentCRUD.Services
             return Task.FromResult(response);
         }
 
-        // DELETE
         public override Task<DeleteStudentResponse> DeleteStudent(
             DeleteStudentRequest request,
             ServerCallContext context)
@@ -152,8 +147,6 @@ namespace gRPC.Server.StuentCRUD.Services
 
             return Task.FromResult(response);
         }
-
-        // HELPER METHODS
 
         private static Student? FindStudent(int id)
         {
