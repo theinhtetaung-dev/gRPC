@@ -5,14 +5,13 @@ namespace gRPC.Server.RealTime.Services;
 public class ChatServiceImpl : ChatService.ChatServiceBase
 {
     private static readonly List<IServerStreamWriter<ChatMessage>> Clients = [];
-    private static readonly SemaphoreSlim Lock = new(1, 1);
 
     public override async Task Chat(
         IAsyncStreamReader<ChatMessage> requestStream,
         IServerStreamWriter<ChatMessage> responseStream,
         ServerCallContext context)
     {
-        await AddClientAsync(responseStream);
+        Clients.Add(responseStream);
         string? userName = null;
 
         try
@@ -43,38 +42,12 @@ public class ChatServiceImpl : ChatService.ChatServiceBase
         }
         finally
         {
-            await RemoveClientAsync(responseStream);
+            Clients.Remove(responseStream);
 
             if (userName is not null)
             {
                 await BroadcastAsync("System", $"{userName} left the chat.");
             }
-        }
-    }
-
-    private static async Task AddClientAsync(IServerStreamWriter<ChatMessage> client)
-    {
-        await Lock.WaitAsync();
-        try
-        {
-            Clients.Add(client);
-        }
-        finally
-        {
-            Lock.Release();
-        }
-    }
-
-    private static async Task RemoveClientAsync(IServerStreamWriter<ChatMessage> client)
-    {
-        await Lock.WaitAsync();
-        try
-        {
-            Clients.Remove(client);
-        }
-        finally
-        {
-            Lock.Release();
         }
     }
 
@@ -87,24 +60,16 @@ public class ChatServiceImpl : ChatService.ChatServiceBase
             Timestamp = DateTime.Now.ToString("HH:mm:ss")
         };
 
-        await Lock.WaitAsync();
-        try
+        foreach (IServerStreamWriter<ChatMessage> client in Clients)
         {
-            foreach (IServerStreamWriter<ChatMessage> client in Clients)
+            try
             {
-                try
-                {
-                    await client.WriteAsync(message);
-                }
-                catch
-                {
-                    // Ignore disconnected client while broadcasting.
-                }
+                await client.WriteAsync(message);
             }
-        }
-        finally
-        {
-            Lock.Release();
+            catch
+            {
+                // Ignore disconnected client while broadcasting.
+            }
         }
     }
 }
